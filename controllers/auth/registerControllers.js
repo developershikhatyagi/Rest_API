@@ -1,6 +1,8 @@
 import Joi from 'joi';
 import { User } from '../../models/index.js';
 import CustomErrorHandler from '../../services/CustomErrorHandler.js';
+import bcrypt from 'bcrypt';
+import JwtService from '../../services/JwtService.js';
 
 
 const registerControllers = {
@@ -44,7 +46,35 @@ const registerControllers = {
              return next(err);
          }
 
-       res.json({ message: "Hello from Express"});
+        const { name, email, password } = req.body;
+
+      // Hash password
+      
+      const hashPassword = await bcrypt.hash(password, 10);
+
+
+      //prepare the model
+     
+      const user = new User({
+          name,
+         email,
+         password: hashPassword
+      }); 
+
+
+      let access_token;
+      try {
+          const result = await user.save();
+          console.log(result);
+
+         //Token
+         access_token = JwtService.sign({ _id: result._id, role: result.role})
+
+      }catch(err) {
+          return next(err);
+      }
+
+       res.json({ access_token: access_token});
     }
 };
 
